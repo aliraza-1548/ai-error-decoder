@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Error Decoder — Plain-English error explanations</title>
+<meta name="description" content="Paste any error message and get a plain-English explanation plus a simple fix. Free AI tool for non-developers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F7F4EC;
+    --ink: #1F1B16;
+    --ink-soft: #5B564C;
+    --console: #1C1A17;
+    --console-text: #F0A868;
+    --accent: #0F6E56;
+    --error-red: #C2540B;
+    --border: rgba(31,27,22,0.12);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', system-ui, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 56px 24px 80px; }
+  header { margin-bottom: 40px; }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(32px, 5vw, 44px);
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .sub { color: var(--ink-soft); font-size: 17px; max-width: 520px; }
+
+  .panel {
+    background: var(--console);
+    border-radius: 10px;
+    padding: 18px 18px 14px;
+    margin-bottom: 4px;
+  }
+  .panel-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #8A8478;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  textarea {
+    width: 100%;
+    min-height: 140px;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: vertical;
+    color: var(--console-text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  textarea::placeholder { color: #5C5648; }
+
+  .decode-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 20px 0 36px;
+  }
+  button {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    background: var(--accent);
+    color: var(--paper);
+    border: none;
+    border-radius: 8px;
+    padding: 13px 26px;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  button:hover { opacity: 0.88; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .hint { font-size: 13px; color: var(--ink-soft); }
+
+  .result { display: none; }
+  .result.visible { display: block; }
+  .result-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 26px;
+    margin-bottom: 16px;
+  }
+  .result-card h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+  .result-card.cause h2 { color: var(--error-red); }
+  .result-card.fix h2 { color: var(--accent); }
+  .result-card p { margin: 0; color: var(--ink); font-size: 15.5px; }
+
+  .error-msg {
+    color: var(--error-red);
+    font-size: 14px;
+    margin-top: 12px;
+    display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">AI Error Decoder</div>
+    <h1>Turn confusing errors<br>into plain English.</h1>
+    <p class="sub">Paste any error message — from your computer, an app, a website, or code. Get a simple explanation of what went wrong and what to do about it.</p>
+  </header>
+
+  <div class="panel">
+    <div class="panel-label">Paste your error here</div>
+    <textarea id="errorInput" placeholder="e.g. TypeError: Cannot read properties of undefined (reading 'map')"></textarea>
+  </div>
+
+  <div class="decode-row">
+    <button id="decodeBtn">Decode it</button>
+    <span class="hint" id="hint">Free to use · no sign-up needed</span>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <div class="result" id="result">
+    <div class="result-card cause">
+      <h2>What likely happened</h2>
+      <p id="causeText"></p>
+    </div>
+    <div class="result-card fix">
+      <h2>What to do next</h2>
+      <p id="fixText"></p>
+    </div>
+  </div>
+
+  <footer>
+    Built with AI · Always double-check important fixes before making changes you're unsure about.
+  </footer>
+</div>
+
+<script>
+  const btn = document.getElementById('decodeBtn');
+  const input = document.getElementById('errorInput');
+  const hint = document.getElementById('hint');
+  const result = document.getElementById('result');
+  const errorMsg = document.getElementById('errorMsg');
+  const causeText = document.getElementById('causeText');
+  const fixText = document.getElementById('fixText');
+
+  btn.addEventListener('click', async () => {
+    const errorText = input.value.trim();
+    errorMsg.classList.remove('visible');
+    result.classList.remove('visible');
+
+    if (!errorText) {
+      errorMsg.textContent = 'Please paste an error message first.';
+      errorMsg.classList.add('visible');
+      return;
+    }
+
+    btn.disabled = true;
+    hint.textContent = 'Decoding...';
+
+    try {
+      const res = await fetch('/api/decode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ errorText })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Something went wrong.');
+      }
+
+      causeText.textContent = data.cause;
+      fixText.textContent = data.fix;
+      result.classList.add('visible');
+    } catch (err) {
+      errorMsg.textContent = err.message || 'Something went wrong. Please try again.';
+      errorMsg.classList.add('visible');
+    } finally {
+      btn.disabled = false;
+      hint.textContent = 'Free to use · no sign-up needed';
+    }
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      btn.click();
+    }
+  });
+</script>
+</body>
+</html>
